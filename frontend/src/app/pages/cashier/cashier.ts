@@ -29,6 +29,10 @@ type Tab = 'scan' | 'history';
     </header>
 
     <main class="body">
+      <!-- Toast notification -->
+      @if (toast()) {
+        <div class="toast" role="status">&#10003; {{ toast() }}</div>
+      }
       @if (info()) { <p class="alert good">{{ info() }}</p> }
       @if (error()) { <p class="alert bad">{{ error() }}</p> }
 
@@ -158,6 +162,9 @@ export class Cashier implements OnInit, OnDestroy {
   error = signal('');
   order = signal<StaffOrder | null>(null);
 
+  toast = signal('');
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
+
   // ----- camera -----
   scanning = signal(false);
   private stream: MediaStream | null = null;
@@ -184,6 +191,8 @@ export class Cashier implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.stopCamera();
     if (this.refreshTimer) clearInterval(this.refreshTimer);
+
+    if (this.toastTimer) clearTimeout(this.toastTimer);
   }
 
   go(tab: Tab) {
@@ -245,7 +254,12 @@ export class Cashier implements OnInit, OnDestroy {
     this.lockedUntil = Date.now() + 2000; // don't hammer the server with the same code
     this.error.set('');
     this.api.lookup(code).subscribe({
-      next: o => { this.order.set(o); this.info.set(''); },
+      next: o => {
+        this.order.set(o);
+        this.info.set('');
+        const label = o.status === 'Pending' ? 'scanned' : `found (${o.status.toLowerCase()})`;
+        this.showToast(`Order #${o.order_number} ${label}`);
+      },
       error: (e: HttpErrorResponse) => this.error.set(e.error?.message ?? 'Could not look up that code.'),
     });
   }
@@ -306,5 +320,11 @@ export class Cashier implements OnInit, OnDestroy {
       },
       error: (e: HttpErrorResponse) => this.error.set(e.error?.message ?? 'Could not load history.'),
     });
+  }
+
+    private showToast(message: string) {
+    this.toast.set(message);
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toast.set(''), 2500);
   }
 }

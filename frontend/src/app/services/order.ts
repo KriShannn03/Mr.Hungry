@@ -22,6 +22,9 @@ export interface PlacedOrder {
   points_earned: number;
   status: string;
   created_at: string;
+  payment_method?: 'counter' | 'online';
+  payment_status?: 'None' | 'Awaiting' | 'Paid';
+  payment_url?: string | null;
 }
 
 const KEY = 'mr-hungry-orders';
@@ -47,6 +50,7 @@ export class OrderService {
 
   orders = signal<PlacedOrder[]>(load());
   now = signal(Date.now());
+  onlinePayments = signal(false);
 
   last = computed(() => this.orders()[0] ?? null);
   active = computed(
@@ -78,12 +82,17 @@ export class OrderService {
 
     setInterval(() => this.now.set(Date.now()), 15000);
     setInterval(() => this.refreshPending(), 6000); // picks up "Completed" after the cashier scans
+
+    this.http.get<{ online_payments: boolean }>(`${API_URL}/config`).subscribe({
+      next: c => this.onlinePayments.set(c.online_payments),
+      error: () => {},
+    });
   }
 
   // items are sent as ids and quantities only. The server decides the prices.
-  place(items: { item_id: number; qty: number }[], userVoucherId: number | null) {
+  place(items: { item_id: number; qty: number }[], userVoucherId: number | null, method: 'counter' | 'online' = 'counter') {
     return this.http
-      .post<PlacedOrder>(`${API_URL}/orders`, { items, user_voucher_id: userVoucherId })
+      .post<PlacedOrder>(`${API_URL}/orders`, { items, user_voucher_id: userVoucherId, payment_method: method })
       .pipe(tap(order => this.add(order)));
   }
 

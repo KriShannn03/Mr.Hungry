@@ -57,6 +57,8 @@ export interface StaffOrder {
   handled_by_name: string | null;
   voucher_title: string | null;
   lines: PlacedLine[];
+  payment_method: 'counter' | 'online';
+  payment_status: 'None' | 'Awaiting' | 'Paid';
 }
 
 export interface OrderPage {

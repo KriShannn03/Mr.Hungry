@@ -132,6 +132,14 @@ CREATE TABLE password_resets (
   INDEX idx_pr_user (user_id)
 );
 
+ALTER TABLE orders ADD COLUMN payment_method ENUM('counter','online') NOT NULL DEFAULT 'counter';
+ALTER TABLE orders ADD COLUMN payment_status ENUM('None','Awaiting','Paid') NOT NULL DEFAULT 'None';
+ALTER TABLE orders ADD COLUMN payment_external_id VARCHAR(40) NULL;
+ALTER TABLE orders ADD COLUMN payment_ref VARCHAR(64) NULL;
+ALTER TABLE orders ADD COLUMN payment_url VARCHAR(500) NULL;
+ALTER TABLE orders ADD COLUMN paid_at DATETIME NULL;
+ALTER TABLE orders ADD UNIQUE INDEX uq_orders_pay_ext (payment_external_id);
+
 -- Starter data (delete or change freely from the admin dashboard)
 INSERT INTO
     categories (name, sort_order)

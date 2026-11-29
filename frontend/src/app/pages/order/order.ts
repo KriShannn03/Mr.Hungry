@@ -80,6 +80,8 @@ export class Order implements OnInit {
   );
 
   placing = signal(false);
+  onlinePayments = this.orders.onlinePayments;
+  method = signal<'counter' | 'online'>('counter');
   error = signal('');
 
   placeOrder() {
@@ -90,11 +92,15 @@ export class Order implements OnInit {
     // only ids and quantities are sent. The server looks up the real prices.
     const items = this.cart.lines().map(l => ({ item_id: l.item.item_id, qty: l.qty }));
 
-    this.orders.place(items, this.voucherId()).subscribe({
+      this.orders.place(items, this.voucherId(), this.method()).subscribe({
       next: order => {
         this.cart.clear();
         this.placing.set(false);
-        this.router.navigate(['/qr', order.order_number]);
+        if (order.payment_url) {
+          window.location.href = order.payment_url;   // go and pay on Xendit's page
+        } else {
+          this.router.navigate(['/qr', order.order_number]);
+        }
       },
       error: (e: HttpErrorResponse) => {
         this.placing.set(false);

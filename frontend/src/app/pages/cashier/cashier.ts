@@ -71,6 +71,15 @@ type Tab = 'scan' | 'history';
                 </h2>
 
                 <div class="who-box">
+                 @if (o.payment_method === 'online') {
+                  <div class="who-box" [class.paid]="o.payment_status === 'Paid'">
+                    @if (o.payment_status === 'Paid') {
+                      <b>PAID ONLINE</b> &middot; nothing to collect
+                    } @else {
+                      <b>NOT PAID YET</b> &middot; do not release this order
+                    }
+                  </div>
+                }
                   @if (o.has_account) {
                     Member: <b>{{ o.ordered_by }}</b> &middot; earns <b>+{{ o.points_earned }} points</b>
                   } @else {
@@ -85,11 +94,10 @@ type Tab = 'scan' | 'history';
                 @if (o.discount > 0) {
                   <div class="t-row"><span>Voucher: {{ o.voucher_title }}</span><span>&minus;&#8369;{{ o.discount }}</span></div>
                 }
-                <div class="t-row total"><span>Collect</span><span>&#8369;{{ o.total }}</span></div>
-
+                <div class="t-row total"><span>{{ o.payment_method === 'online' ? 'Total' : 'Collect' }}</span><span>&#8369;{{ o.total }}</span></div>
                 <div class="big-actions">
                   @if (o.status === 'Pending') {
-                    <button type="button" class="btn good" [disabled]="busy()" (click)="complete(o)">Mark completed</button>
+                    <button type="button" class="btn good" [disabled]="busy() || (o.payment_method === 'online' && o.payment_status !== 'Paid')" (click)="complete(o)">Mark completed</button>
                     <button type="button" class="btn ghost" [disabled]="busy()" (click)="reject(o)">Reject</button>
                   } @else {
                     <p class="muted" style="margin:0;align-self:center">This order is {{ o.status.toLowerCase() }}. Nothing more to do.</p>
@@ -129,7 +137,9 @@ type Tab = 'scan' | 'history';
                     <td>{{ o.ordered_by }}</td>
                     <td class="lines">@for (l of o.lines; track $index) { <div>{{ l.qty }} x {{ l.name }}</div> }</td>
                     <td>&#8369;{{ o.total }}</td>
-                    <td><span class="pill" [class]="'pill ' + o.status.toLowerCase()">{{ o.status }}</span></td>
+                    <td><span class="pill" [class]="'pill ' + o.status.toLowerCase()">{{ o.status }}</span>
+                  @if (o.payment_method === 'online') { <span class="pill gold">Online</span> }
+                </td>
                     <td class="acts">
                       @if (o.status === 'Pending') { <button type="button" (click)="open(o)">Open</button> }
                     </td>

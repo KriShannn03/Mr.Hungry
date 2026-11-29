@@ -22,6 +22,8 @@ app.use('/api/orders', require('./routes/orders'));
 app.use('/api/rewards', require('./routes/rewards'));
 app.use('/api/cashier', require('./routes/cashier'));
 app.use('/api/admin', require('./routes/admin'));
+app.get('/api/config', (req, res) => res.json({ online_payments: cfg.payments.enabled }));
+app.use('/api/payments', require('./routes/payments'));
 
 // for hosting where timers don't run (e.g. Vercel Cron). Not needed on localhost.
 app.get('/api/cron/cleanup', async (req, res) => {

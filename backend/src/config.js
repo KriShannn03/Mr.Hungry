@@ -37,4 +37,12 @@ module.exports = {
     pass: process.env.SMTP_PASS || '',
     from: process.env.MAIL_FROM || process.env.SMTP_USER || '',
   },
+
+  payments: {
+    enabled: process.env.PAYMENTS_ENABLED === 'true',
+    xenditSecret: process.env.XENDIT_SECRET_KEY || '',
+    xenditCallbackToken: process.env.XENDIT_CALLBACK_TOKEN || '',
+    payMinutes: num(process.env.PAY_MINUTES, 30),        // time allowed to pay online
+    paidHours: num(process.env.PAID_ORDER_HOURS, 24),    // how long a paid order stays collectable
+  },
 };

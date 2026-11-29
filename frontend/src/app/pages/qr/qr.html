@@ -121,8 +121,10 @@
   <section class="qr-section">
     @if (order(); as o) {
       <div class="qr-layout">
-        <div class="qr-box">
-          @if (qrImage()) {
+       <div class="qr-box">
+          @if (o.payment_status === 'Awaiting') {
+            <div class="qr-loading pay-wait">Waiting for payment...</div>
+          } @else if (qrImage()) {
             <img [src]="qrImage()" [alt]="'QR code for order ' + o.order_number" />
           } @else {
             <div class="qr-loading"></div>
@@ -147,8 +149,23 @@
           </div>
 
           <p class="qr-text">
-            The cashier scans this code, you pay at the counter, and the order is marked Completed.
-            The code works once and expires after 1 hour.
+           @if (o.payment_status === 'Awaiting') {
+            <p class="qr-text">
+              Finish your payment to get your QR code. This page updates by itself once the payment is confirmed.
+            </p>
+            @if (o.payment_url && !expired()) {
+              <a class="pay-now" [href]="o.payment_url">Pay now</a>
+            }
+          } @else if (o.payment_status === 'Paid') {
+            <p class="qr-text">
+              Paid online. Show this code at the counter and the cashier will hand over your order.
+            </p>
+          } @else {
+            <p class="qr-text">
+              The cashier scans this code, you pay at the counter, and the order is marked Completed.
+              The code works once and expires after 30 minutes.
+            </p>
+          }
           </p>
 
           <div class="summary">
@@ -161,11 +178,10 @@
               </div>
             }
 
-            <div class="summary-row total">
-              <span>Total at Counter</span>
+          <div class="summary-row total">
+              <span>{{ o.payment_method === 'online' ? 'Total' : 'Total at Counter' }}</span>
               <span>&#8369;{{ o.total }}</span>
             </div>
-
             @if (o.points_earned > 0) {
               <p class="points">+{{ o.points_earned }} points after you pay</p>
             }

@@ -190,6 +190,20 @@
           </select>
         </div>
       }
+
+      @if (onlinePayments()) {
+        <div class="pay-box">
+          <p class="pay-title">How do you want to pay?</p>
+          <label class="pay-opt" [class.on]="method() === 'counter'">
+            <input type="radio" name="pay" [checked]="method() === 'counter'" (change)="method.set('counter')" />
+            Pay at the counter
+          </label>
+          <label class="pay-opt" [class.on]="method() === 'online'">
+            <input type="radio" name="pay" [checked]="method() === 'online'" (change)="method.set('online')" />
+            Pay online
+          </label>
+        </div>
+      }
       <div class="summary">
         <h2>Order Summary</h2>
         <div class="sum-row">
@@ -199,7 +213,7 @@
           <span>Reward Discount</span><span>&minus;&#8369;{{ rewardDiscount() }}</span>
         </div>
         <div class="sum-row sum-total">
-          <span>Total at Counter</span><span>&#8369;{{ total() }}</span>
+          <span>{{ method() === 'online' ? 'Total to Pay' : 'Total at Counter' }}</span>
         </div>
       </div>
 
@@ -215,7 +229,7 @@
         <p class="note err">{{ error() }}</p>
       }
       <button type="button" class="place-btn" [disabled]="placing()" (click)="placeOrder()">
-        Place Order And Get QR Code
+        {{ method() === 'online' ? 'Place Order And Pay Online' : 'Place Order And Get QR Code' }}
       </button>
     }
   </section>

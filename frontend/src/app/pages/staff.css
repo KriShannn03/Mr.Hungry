@@ -94,3 +94,5 @@ app-password-field { --field-border: 2px solid #e5d3b3; --field-bg: #fffaf0; --f
   from { opacity: 0; transform: translate(-50%, -10px); }
   to   { opacity: 1; transform: translate(-50%, 0); }
 }
+
+.who-box.paid { background: #d6f2dc; }

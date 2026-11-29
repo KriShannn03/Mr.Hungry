@@ -620,3 +620,8 @@
   font-weight: 600;
   text-align: center;
 }
+
+.pay-box { width: 100%; max-width: 514px; margin: 22px auto 0; display: flex; flex-direction: column; gap: 8px; }
+.pay-title { margin: 0; font-weight: 800; }
+.pay-opt { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 2px solid #e5d3b3; border-radius: 12px; background: white; font-weight: 700; cursor: pointer; }
+.pay-opt.on { border-color: #e8650c; background: #fff3e8; }

@@ -2,7 +2,7 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService } from '../../services';
 import {
   AdminItem,
@@ -13,6 +13,7 @@ import {
   VoucherRow,
 } from '../../services/staff';
 import { PasswordField } from '../../components/password-field/password-field';
+import { AdminHeader } from '../../components/admin-header/admin-header';
 
 type Tab = 'menu' | 'orders' | 'rewards' | 'accounts' | 'settings';
 
@@ -62,28 +63,10 @@ const blankVoucher = () => ({
 
 @Component({
   selector: 'app-admin',
-  imports: [FormsModule, DatePipe, RouterLink, PasswordField],
+  imports: [FormsModule, DatePipe, PasswordField, AdminHeader],
   styleUrl: '../staff.css',
   template: `
-    <header class="top">
-      <div class="logo">
-        <img src="/logo.png" alt="" /> Mr. Hungry <span class="tag">ADMIN</span>
-      </div>
-      <nav class="tabs">
-        @for (t of tabs; track t.id) {
-          <button type="button" [class.on]="tab() === t.id" (click)="go(t.id)">
-            {{ t.label }}
-          </button>
-        }
-      </nav>
-      <div class="who">
-        <span>{{ auth.user()?.name }}</span>
-        <a routerLink="/cashier">Cashier</a>
-        <a routerLink="/">Website</a>
-        <a routerLink="/account">My account</a>
-        <button type="button" class="btn dark" (click)="logout()">Log out</button>
-      </div>
-    </header>
+    <app-admin-header [tabs]="tabs" [active]="tab()" (tabChange)="go($any($event))" (signOut)="logout()" />
 
     <main class="body">
       @if (error()) {
@@ -983,4 +966,6 @@ export class Admin implements OnInit {
     });
   }
 }
+
+
 

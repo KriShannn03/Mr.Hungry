@@ -42,7 +42,7 @@ export class Dashboard implements OnInit {
     },
     {
       title: 'Place the order and get your QR code',
-      text: 'Your order is saved as Pending and you get a one-time QR code. It expires after 1 hour.',
+      text: 'Your order is saved as Pending and you get a one-time QR code. It is only valid for a limited time, so show it at the counter soon.',
     },
     {
       title: 'Scan, pay, and earn points',
@@ -53,9 +53,9 @@ export class Dashboard implements OnInit {
   contact = {
     facebook: 'Mr Hungry',
     facebookUrl: 'https://www.facebook.com/people/MR-HUNGRY-KITCHEN/61570721825309/',
-    email: 'add your email here',
-    address: 'add your address here',
-    phone: 'add your number here',
+    email: 'info@mrhungry.com',
+    address: '2nd Floor Alvela Street, Brgy. Kanluran Calauan, Calauan, Philippines, 4012',
+    phone: '012-345-6789',
   };
 
   ngOnInit() {

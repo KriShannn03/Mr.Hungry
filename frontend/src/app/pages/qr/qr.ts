@@ -65,12 +65,26 @@ export class Qr implements OnDestroy {
 
   countdown = computed(() => {
     const total = Math.floor(this.remaining() / 1000);
-    const m = String(Math.floor(total / 60)).padStart(2, '0');
+    const h = Math.floor(total / 3600);
+    const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
     const s = String(total % 60).padStart(2, '0');
-    return m + ':' + s;
+    return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
   });
 
   expired = computed(() => this.order()?.status === 'Pending' && this.remaining() === 0);
+
+    // how long this order's code was valid for, worked out from the order itself
+  validity = computed(() => {
+    const o = this.order();
+    if (!o) return '';
+    const minutes = Math.round((Date.parse(o.qr_expires_at) - Date.parse(o.created_at)) / 60000);
+    if (minutes >= 60 && minutes % 60 === 0) {
+      const hours = minutes / 60;
+      return hours === 1 ? '1 hour' : `${hours} hours`;
+    }
+    return `${minutes} minutes`;
+  });
+
   statusLabel = computed(() => (this.expired() ? 'Expired' : this.order()?.status ?? ''));
 
   constructor() {

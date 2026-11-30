@@ -1,8 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService } from '../../services';
 import {
   AdminItem,
@@ -13,8 +13,20 @@ import {
   VoucherRow,
 } from '../../services/staff';
 import { PasswordField } from '../../components/password-field/password-field';
+import { AdminHeader } from '../../components/admin-header/admin-header';
 
-type Tab = 'menu' | 'orders' | 'rewards' | 'accounts';
+type Tab = 'menu' | 'orders' | 'rewards' | 'accounts' | 'settings';
+
+interface SiteSettings {
+  name: string;
+  address: string;
+  hours: string;
+  expiry: number | null;
+  peso: number | null;
+  logo: string;
+}
+
+const SETTINGS_KEY = 'mrHungrySiteSettings';
 
 interface ItemForm {
   item_id: number | null;
@@ -51,28 +63,10 @@ const blankVoucher = () => ({
 
 @Component({
   selector: 'app-admin',
-  imports: [FormsModule, DatePipe, RouterLink, PasswordField],
+  imports: [FormsModule, DatePipe, PasswordField, AdminHeader],
   styleUrl: '../staff.css',
   template: `
-    <header class="top">
-      <div class="logo">
-        <img src="/logo.png" alt="" /> Mr. Hungry <span class="tag">ADMIN</span>
-      </div>
-      <nav class="tabs">
-        @for (t of tabs; track t.id) {
-          <button type="button" [class.on]="tab() === t.id" (click)="go(t.id)">
-            {{ t.label }}
-          </button>
-        }
-      </nav>
-      <div class="who">
-        <span>{{ auth.user()?.name }}</span>
-        <a routerLink="/cashier">Cashier</a>
-        <a routerLink="/">Website</a>
-        <a routerLink="/account">My account</a>
-        <button type="button" class="btn dark" (click)="logout()">Log out</button>
-      </div>
-    </header>
+    <app-admin-header [tabs]="tabs" [active]="tab()" (tabChange)="go($any($event))" (signOut)="logout()" />
 
     <main class="body">
       @if (error()) {
@@ -398,6 +392,56 @@ const blankVoucher = () => ({
           </section>
         }
 
+        <!-- ================= SITE SETTINGS ================= -->
+        @case ('settings') {
+          <section class="panel">
+            <h2>Logo</h2>
+            <div class="row">
+              @if (logo()) {
+                <img class="preview" [src]="logo()" alt="Current logo" />
+              } @else {
+                <p class="muted">Using the default logo.</p>
+              }
+            </div>
+            <div class="row">
+              <label
+                >Upload a new logo
+                <input class="inp" type="file" accept="image/*" (change)="onLogo($event)" />
+              </label>
+              @if (logo()) {
+                <button type="button" class="btn ghost" (click)="logo.set('')">Use default logo</button>
+              }
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>Restaurant details</h2>
+            <div class="grid2">
+              <label>Restaurant name <input class="inp" [(ngModel)]="settings.name" /></label>
+              <label>Branch address <input class="inp" [(ngModel)]="settings.address" /></label>
+              <label>Opening hours <input class="inp" [(ngModel)]="settings.hours" /></label>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>Order and points rules</h2>
+            <div class="grid2">
+              <label
+                >QR code expires after (minutes)
+                <input class="inp" type="number" min="1" [(ngModel)]="settings.expiry" />
+              </label>
+              <label
+                >Pesos spent per 1 point
+                <input class="inp" type="number" min="1" [(ngModel)]="settings.peso" />
+              </label>
+            </div>
+          </section>
+
+          <div class="row">
+            <button type="button" class="btn" (click)="saveSettings()">Save settings</button>
+          </div>
+        }
+
         <!-- ================= ACCOUNTS ================= -->
         @case ('accounts') {
           <section class="panel">
@@ -501,6 +545,7 @@ export class Admin implements OnInit {
     { id: 'orders', label: 'Order logs' },
     { id: 'rewards', label: 'Vouchers' },
     { id: 'accounts', label: 'Accounts' },
+    { id: 'settings', label: 'Site settings' },
   ];
   tab = signal<Tab>('menu');
   busy = signal(false);
@@ -784,6 +829,84 @@ export class Admin implements OnInit {
     });
   }
 
+  // ================= site settings =================
+  settings: SiteSettings = this.readSettings();
+  logo = signal<string>(this.settings.logo);
+
+  private readSettings(): SiteSettings {
+    const fallback: SiteSettings = { name: 'Mr. Hungry', address: '', hours: '', expiry: 30, peso: 10, logo: '' };
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  // shrinks the picked image so it fits in browser storage
+  private shrinkImage(file: File, max: number): Promise<string | null> {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onerror = () => resolve(null);
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => resolve(null);
+        img.onload = () => {
+          if (!img.width || !img.height) return resolve(null);
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return resolve(null);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async onLogo(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) return this.fail('That image is too large (max 5 MB).');
+
+    const src = await this.shrinkImage(f, 400);
+    if (src) this.logo.set(src);
+    else this.fail('That file could not be read as an image.');
+  }
+
+  saveSettings() {
+    const expiry = Math.trunc(Number(this.settings.expiry));
+    const peso = Math.trunc(Number(this.settings.peso));
+
+    if (!this.settings.name.trim() || !(expiry > 0) || !(peso > 0)) {
+      return this.fail('Fill in the name, expiry and pesos per point.');
+    }
+
+    const data: SiteSettings = {
+      name: this.settings.name.trim(),
+      address: this.settings.address.trim(),
+      hours: this.settings.hours.trim(),
+      expiry,
+      peso,
+      logo: this.logo(),
+    };
+
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(data));
+    } catch {
+      return this.fail('Browser storage is full. Use a smaller logo.');
+    }
+
+    this.settings = data;
+    this.ok('Settings saved.');
+  }
+
   // ================= accounts =================
   loadUsers() {
     this.api.users(this.roleFilter, this.userQuery.trim()).subscribe({
@@ -842,3 +965,6 @@ export class Admin implements OnInit {
     });
   }
 }
+
+
+
